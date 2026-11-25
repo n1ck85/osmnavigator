@@ -389,13 +389,17 @@ export class NavigationManager {
 
         const nextTurnIcon = nextTurn.type.replace(" ", "-").replace("slight", "up-").replace("sharp", "down-");
 
-        if (distToTurn < (this.turnDistanceBuffer + this.turnStateEarlyDistance) && !this.turnState.early) {
+        if (distToTurn < (this.turnDistanceBuffer + this.turnStateEarlyDistance) 
+            && distToTurn > (this.turnDistanceBuffer + this.turnStateNearDistance) 
+            && !this.turnState.early) {
             this.mapManager.createInfoBox('navigation-update', 'topright', `<div><i class="bi bi-arrow-${nextTurnIcon}-square-fill text-warning"></i></div><div><span>In ${Math.round(distToTurn)} meters, ${nextTurn.type}</span></div>`, 3500);
             this.speechManager.speak(`Next turn ${nextTurn.type}`);
             this.turnState.early = true;
         }
 
-        if (distToTurn < (this.turnDistanceBuffer + this.turnStateNearDistance) && !this.turnState.near) {
+        if (distToTurn < (this.turnDistanceBuffer + this.turnStateNearDistance) 
+            && distToTurn > (this.turnDistanceBuffer + this.turnStateNowDistance) 
+            && !this.turnState.near) {
             this.mapManager.createInfoBox('navigation-update', 'topright', `<div><i class="bi bi-arrow-${nextTurnIcon}-square-fill text-warning"></i></div><div><span>In ${Math.round(distToTurn)} meters, ${nextTurn.type}</span></div>`, 3500);
             this.speechManager.speak(`Upcoming ${nextTurn.type} turn`);
             this.turnState.near = true;
