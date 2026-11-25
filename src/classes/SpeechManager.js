@@ -23,7 +23,7 @@ export class SpeechManager {
         //speech throttling
         if(this.lastMsg === text && now - this.lastMsgTime < this.msgThrottle) return;
         
-        msg.rate = 1.5;
+        msg.rate = 1.3;
         //msg.pitch = .6;
 
         this.lastMsgTime = performance.now();
