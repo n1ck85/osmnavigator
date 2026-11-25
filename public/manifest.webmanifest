@@ -1,6 +1,7 @@
 {
   "name": "OSMnavigator",
   "short_name": "OSMNavigator",
+  "id": "/osmnavigator/",
   "start_url": "/osmnavigator/",
   "display": "standalone",
   "background_color": "#000000",
