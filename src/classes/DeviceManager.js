@@ -15,7 +15,7 @@ export class DeviceManager {
         this.pendingHeadingUpdate = null; // Track pending animation frame callback
         this.pendingHeading = null; // Store pending heading value
         this.lastHeadingFilterTime = 0; // Track when a heading jump was last filtered
-        this.mapRotationPadding = 0.5 // More of the map will be loaded to accommodate rotation, in tiles (0.5 = 50% of the map width/height) 
+        this.mapRotationPadding = 1 // More of the map will be loaded to accommodate rotation, in tiles (0.5 = 50% of the map width/height) 
 
         this.headingTracker = new HeadingTracker(h => this.setHeading(h), 50);
     }
@@ -153,7 +153,7 @@ export class DeviceManager {
         };
 
         document.body.appendChild(slider);
-        */
+       // */
     }
 
     toggleWakeLock(e) {console.log("Toggling Wake Lock...");
@@ -212,6 +212,8 @@ export class DeviceManager {
         if (this.rotateMap) {
             this.mapManager.setTilePadding(this.mapRotationPadding);
             this.mapManager.map.dragging.disable();
+            const pane = this.mapManager.rotationPane;
+            if (pane) pane.style.transition = 'transform 50ms linear';
             icon.classList.remove("bi-compass");
             icon.classList.add("bi-compass-fill");
             if (this.mapManager.userMarker) {
@@ -223,6 +225,7 @@ export class DeviceManager {
             }
             // Initialize map rotation
             const marker = document.getElementById("heading-marker");
+            if (marker) marker.style.transition = 'transform 50ms linear';
             this.rotateLeafletMap(this.lastRotationAngle, marker);
         }
         else {
@@ -232,9 +235,13 @@ export class DeviceManager {
             icon.classList.add("bi-compass");
             // Reset map
             const pane = this.mapManager.rotationPane;
-            if (pane) pane.style.transform = 'none';
+            if (pane) {
+                pane.style.transition = '';
+                pane.style.transform = 'none';
+            }
             const marker = document.getElementById("heading-marker");
             if (marker) {
+                marker.style.transition = '';
                 marker.style.transform = 'rotate(0deg)';
             }
         }
