@@ -11,6 +11,8 @@ export class MapManager {
         this.tileSetId = 'outdoor';
         this.mapTilerApiKey = 'MCXdEISVVJdUnViMkSeS';
         this.map = null;
+        this.rotationPane = null;
+        this.vectorLayer = null;
         this.containerId = containerId || 'map';
         this.userMarker = null;
         this.accuracyCircle = null;
@@ -20,15 +22,7 @@ export class MapManager {
         this.gpxManager = null;
         this.infoBoxes = {};
 
-       this.initializeMap();
-
-        this.map.addEventListener('dragstart', () => {
-            this.navigationManager.stopFollowingUser();
-            // Disable map-rotation when user drags the map 
-            if(this.deviceManager.rotateMap) {
-                document.getElementById('map-rotate').click();
-            }
-        });
+        this.initializeMap();
 
         this.createButtonControl('gpx-upload', 'topleft', '<i class="bi bi-file-earmark-arrow-up"></i>', 'file');
         this.createButtonControl('navigate', 'topleft', '<i class="bi bi-signpost-split"></i>');
@@ -37,6 +31,14 @@ export class MapManager {
         this.createButtonControl('map-rotate', 'topleft', '<i class="bi bi-compass"></i>');
 
         this.createInfoBox('gps-accuracy', 'bottomleft', '<span>GPS Accuracy: <span id="accuracy-value"></span>');
+
+        this.map.addEventListener('dragstart', () => {
+            this.navigationManager.stopFollowingUser();
+            // Disable map-rotation when user drags the map 
+            if(this.deviceManager.rotateMap) {
+                document.getElementById('map-rotate').click();
+            }
+        });
     }
 
     setManagers(managers) {
@@ -45,13 +47,19 @@ export class MapManager {
         this.deviceManager = managers[2];
     }
 
-    centerTransformOriginToMarker(pane) {
-        if (!pane.hasAttribute('data-rotation-initialized')) {
-            pane.setAttribute('data-rotation-initialized', 'true');
-            const centerX = map.offsetWidth / 2;
-            const centerY = map.offsetHeight / 2;
-            pane.style.transformOrigin = `${centerX}px ${centerY}px`;
-        }
+    centerTransformOriginToMarker() {
+        if (!this.rotationPane || !this.map) return;
+
+        const markerPosition = this.userMarker
+            ? this.userMarker.getLatLng()
+            : this.map.getCenter();
+        const point = this.map.latLngToContainerPoint(markerPosition);
+        this.rotationPane.style.transformOrigin = `${point.x}px ${point.y}px`;
+    }
+
+    setTilePadding(padding) {
+        this.vectorLayer.options.padding = padding;
+        this.map.fire('move');
     }
 
     initializeMap() {
@@ -63,10 +71,22 @@ export class MapManager {
             //attributionControl: false,
         }).setView([0, 0], 17);
 
+        const mapPane = this.map.getPanes().mapPane;
+        const parent = mapPane.parentNode;
+        this.rotationPane = L.DomUtil.create('div', 'leaflet-rotation-pane', parent);
+        parent.insertBefore(this.rotationPane, mapPane);
+        this.rotationPane.style.position = 'absolute';
+        this.rotationPane.style.inset = '0';
+        this.rotationPane.style.zIndex = '400';
+        this.rotationPane.appendChild(mapPane);
+
+        this.map.on('move', () => this.centerTransformOriginToMarker());
+
         // Create a MapTiler vector layer inside Leaflet
-        const vectorLayer = new MaptilerLayer({
+        this.vectorLayer = new MaptilerLayer({
             style: this.mapStyle,
             apiKey: this.mapTilerApiKey,
+            padding: 0.1,
         }).addTo(this.map);
 
         this.map.attributionControl._attributions = {};  // internal reset
@@ -79,10 +99,10 @@ export class MapManager {
         );
 
         //remove maplibre attribution control
-        const attribControl = vectorLayer._maptilerMap._controls.find(
+        const attribControl = this.vectorLayer._maptilerMap._controls.find(
             c => c._container?.classList?.contains('maplibregl-ctrl-attrib')
         );
-        attribControl && vectorLayer._maptilerMap.removeControl(attribControl);
+        attribControl && this.vectorLayer._maptilerMap.removeControl(attribControl);
     }
 
     createUserMarker(latlng) {

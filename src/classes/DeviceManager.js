@@ -15,6 +15,7 @@ export class DeviceManager {
         this.pendingHeadingUpdate = null; // Track pending animation frame callback
         this.pendingHeading = null; // Store pending heading value
         this.lastHeadingFilterTime = 0; // Track when a heading jump was last filtered
+        this.mapRotationPadding = 0.5 // More of the map will be loaded to accommodate rotation, in tiles (0.5 = 50% of the map width/height) 
 
         this.headingTracker = new HeadingTracker(h => this.setHeading(h), 50);
     }
@@ -115,13 +116,11 @@ export class DeviceManager {
     }
 
     rotateLeafletMap(deg, marker) {
-        const map = document.getElementById('map');
-        const pane = document.querySelector('.leaflet-map-pane');
+        const pane = this.mapManager.rotationPane;
 
-        if (!pane || !map) return;
+        if (!pane) return;
 
-        // Initialize transform-origin to map center on first rotation
-        this.mapManager.centerTransformOriginToMarker(pane);
+        this.mapManager.centerTransformOriginToMarker();
 
         // Apply rotation
         pane.style.transform = `rotateZ(${-deg}deg)`;
@@ -211,19 +210,29 @@ export class DeviceManager {
         this.rotateMap = !this.rotateMap;
 
         if (this.rotateMap) {
+            this.mapManager.setTilePadding(this.mapRotationPadding);
+            this.mapManager.map.dragging.disable();
             icon.classList.remove("bi-compass");
             icon.classList.add("bi-compass-fill");
+            if (this.mapManager.userMarker) {
+                this.mapManager.map.setView(
+                    this.mapManager.userMarker.getLatLng(),
+                    this.mapManager.map.getZoom(),
+                    { animate: false }
+                );
+            }
             // Initialize map rotation
             const marker = document.getElementById("heading-marker");
             this.rotateLeafletMap(this.lastRotationAngle, marker);
         }
         else {
+            this.mapManager.setTilePadding(0.1);
+            this.mapManager.map.dragging.enable();
             icon.classList.remove("bi-compass-fill");
             icon.classList.add("bi-compass");
             // Reset map
-            const pane = document.querySelector('.leaflet-map-pane');
-            pane.style.transform = 'none';
-            pane.removeAttribute('data-rotation-initialized');
+            const pane = this.mapManager.rotationPane;
+            if (pane) pane.style.transform = 'none';
             const marker = document.getElementById("heading-marker");
             if (marker) {
                 marker.style.transform = 'rotate(0deg)';

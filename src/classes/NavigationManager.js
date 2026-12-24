@@ -65,10 +65,7 @@ export class NavigationManager {
         document.getElementById("accuracy-value").textContent = `${Math.round(e.accuracy)} meters`;
 
         if (this.deviceManager.rotateMap) {
-            const pane = document.querySelector('.leaflet-map-pane');
-            // set transform-origin to map center if map rotation is on
-            this.mapManager.centerTransformOriginToMarker(pane);
-            console.log("centering to marker");
+            this.mapManager.centerTransformOriginToMarker();
         }
 
         if (this.isNavigating) {
